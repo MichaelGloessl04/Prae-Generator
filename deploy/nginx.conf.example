@@ -1,0 +1,26 @@
+# Put this declaration in nginx's http{} context.
+limit_req_zone $binary_remote_addr zone=make_prae_api:10m rate=8r/m;
+
+server {
+    listen 443 ssl http2;
+    server_name make-prae.example.invalid;
+    ssl_certificate /etc/letsencrypt/live/make-prae.example.invalid/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/make-prae.example.invalid/privkey.pem;
+    client_max_body_size 256k;
+    access_log off;
+    limit_req_status 429;
+    # Add an nginx limit_req_zone keyed by $binary_remote_addr in http{};
+    # Apply limit_req to /api/v1/generate and /api/v1/validate.
+    location /api/ {
+        limit_req zone=make_prae_api burst=2 nodelay;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 200s;
+        proxy_send_timeout 200s;
+    }
+    location / {
+        root /opt/make-prae-web/frontend/dist;
+        try_files $uri $uri/ /index.html;
+    }
+}

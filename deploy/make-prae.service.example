@@ -1,0 +1,22 @@
+[Unit]
+Description=make-prae private document API
+After=network.target
+
+[Service]
+Type=simple
+User=make-prae
+Group=make-prae
+WorkingDirectory=/opt/make-prae-web
+Environment=MAX_REQUEST_BYTES=262144
+Environment=GENERATION_TIMEOUT_SECONDS=180
+Environment=RATE_LIMIT_PER_MINUTE=8
+ExecStart=/opt/make-prae-web/.venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,49 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      additional_contexts:
+        make_prae: ${MAKE_PRAE_SOURCE:-../make-prae}
+    environment:
+      MAX_REQUEST_BYTES: "262144"
+      GENERATION_TIMEOUT_SECONDS: "180"
+      # Requests are rate-limited per client IP at the web gateway. The API
+      # sees the gateway as its peer, so its per-socket limit is set high.
+      RATE_LIMIT_PER_MINUTE: "10000"
+    expose:
+      - "8000"
+    networks:
+      - app-internal
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=1g,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    networks:
+      - app-internal
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+networks:
+  app-internal:
+    internal: true
