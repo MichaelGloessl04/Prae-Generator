@@ -32,18 +32,18 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+      - "${WEB_PORT:-8080}:8080"
     networks:
       - app-internal
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m,mode=1777
-    cap_drop:
-      - ALL
+      - /run:rw,noexec,nosuid,size=16m,uid=101,gid=101,mode=755
+      - /var/cache/nginx:rw,noexec,nosuid,size=64m,uid=101,gid=101,mode=755
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
 
 networks:
   app-internal:
-    internal: true
+    driver: bridge
