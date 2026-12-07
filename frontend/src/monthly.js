@@ -42,7 +42,7 @@ export function validateMonthlyData(month, data) {
   }
   return [...issues, ...validateEntries(month, data.entries || [])]
 }
-export function parseMonthlyToml(text, month) {
+export function parseMonthlyToml(text, month, { validate = true } = {}) {
   let data
   try { data = parseToml(text) }
   catch (error) { throw new Error(`TOML-Syntaxfehler: ${error.message}`) }
@@ -54,8 +54,10 @@ export function parseMonthlyToml(text, month) {
     return { day: entry.day, role: typeof entry.role === 'string' ? entry.role.trim() : entry.role, km: entry.km === undefined ? 0 : entry.km, purpose: typeof entry.purpose === 'string' ? entry.purpose.trim() : entry.purpose }
   })
   const parsed = { wage: data.wage, purpose: typeof data.purpose === 'string' ? data.purpose.trim() : data.purpose === undefined ? '' : data.purpose, entries }
-  const issues = validateMonthlyData(month, parsed)
-  if (issues.length) throw new Error(issues.join('\n'))
+  if (validate) {
+    const issues = validateMonthlyData(month, parsed)
+    if (issues.length) throw new Error(issues.join('\n'))
+  }
   return parsed
 }
 export function toMonthlyToml(month, wage, entries, purpose = '') {
